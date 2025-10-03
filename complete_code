@@ -1,0 +1,51 @@
+# How has the relationship between research and development expenditure (% of GDP) and high-technology exports (% of manufactured exports) evolved in Belgium between 2007 and 2022?
+
+import pandas as pd
+import matplotlib.pyplot as plt
+import os
+
+# Folders
+data_raw_folder = "data_raw/"
+data_clean_folder = "data_clean/"
+figures_folder = "figures/"
+
+# Load CSV
+filename = "science-and-technology_bel_filtered.csv"  # Filtered dataset with only relevant rows
+df = pd.read_csv(os.path.join(data_raw_folder, filename))
+
+# Keep only needed columns
+df = df[["Year", "Indicator Name", "Value"]]
+
+# Convert Year and Value to numeric, drop invalid rows
+df["Year"] = pd.to_numeric(df["Year"], errors="coerce")
+df["Value"] = pd.to_numeric(df["Value"], errors="coerce")
+df = df.dropna(subset=["Year", "Value"])
+
+# Pivot indicators into separate columns
+df_pivot = df.pivot(index="Year", columns="Indicator Name", values="Value").reset_index()
+df_pivot = df_pivot.sort_values("Year")
+
+print("Pivoted Belgium dataset:")
+display(df_pivot)
+
+# Interpolate missing values for smooth plotting (optional)
+df_plot = df_pivot.interpolate(method='linear')
+
+# Plot the two indicators
+plt.figure(figsize=(10,6))
+plt.plot(df_plot["Year"], df_plot["Research and development expenditure (% of GDP)"], 
+         marker='o', linestyle='-', label="Research and development expenditure (% of GDP)")
+plt.plot(df_plot["Year"], df_plot["High-technology exports (% of manufactured exports)"], 
+         marker='o', linestyle='-', label="High-technology exports (% of manufactured exports)")
+
+plt.title("Belgium: Research and development expenditure (% of GDP) vs High-technology exports (% of manufactured exports) (2007-2022)")
+plt.xlabel("Year")
+plt.ylabel("Percentage")
+plt.legend()
+plt.grid(True)
+plt.tight_layout()
+plt.savefig(os.path.join(figures_folder, "belgium_research-and-development_expenditure_vs_high-tech_exports.png"))
+plt.show()
+
+# Save cleaned CSV
+df_pivot.to_csv(os.path.join(data_clean_folder, "belgium_research-and-development_expenditure_vs_high-tech_exports"), index=False)
